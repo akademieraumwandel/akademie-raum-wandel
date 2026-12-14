@@ -58,8 +58,32 @@ export async function getAkademie() {
   return fetchWithCache("akademie", query);
 }
 
+// Lista Angebote (home, kalender, angebote, aufzeichnung, "Weitere Angebote").
+// Tiene tutti i campi dell'Angebot ma toglie i testi lunghi e i dati riservati,
+// e delle Personen prende solo i campi usati da card, righe e filtro.
+// Serve a restare ben sotto il limite di 2 MB della Data Cache di Next.
 export async function getAngebote() {
   const query = groq`*[_type == "angebote"]| order(termine[0].date asc){
+      ...,
+      "description": null,
+      "password": null,
+      "aufzeichnungsLink": null,
+      "personen": personen[]->{_id, name, slug, rolle},
+      termine[] {
+        date,
+        start,
+        ende
+      },
+      "blurImageUrl": coalesce(blurImage.asset->url, null),
+      slug,
+    }
+    `;
+  return fetchWithCache("angebote", query);
+}
+
+// Un solo Angebot completo, per le pagine di dettaglio.
+export async function getAngebot(slug) {
+  const query = groq`*[_type == "angebote" && slug.current == $slug][0]{
       ...,
       "personen": personen[]->{name, slug, ..., "portrait": portrait{..., "url": asset->{url}}},
       termine[] {
@@ -71,7 +95,13 @@ export async function getAngebote() {
       slug,
     }
     `;
-  return fetchWithCache("angebote", query);
+  const key = `angebot:${slug}`;
+  if (cache.has(key)) {
+    return cache.get(key);
+  }
+  const data = await client.fetch(query, { slug });
+  cache.set(key, data);
+  return data;
 }
 
 export async function getPersonen() {
