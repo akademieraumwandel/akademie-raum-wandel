@@ -1,8 +1,4 @@
 import { createClient, groq } from "next-sanity";
-import NodeCache from "node-cache";
-
-// Initialize cache with a TTL of 10 minutes
-const cache = new NodeCache({ stdTTL: 600 });
 
 const client = createClient({
   projectId: "pwwuuxcr",
@@ -12,14 +8,24 @@ const client = createClient({
 
 export default client;
 
-// Helper function to fetch data with caching
-const fetchWithCache = async (key, query) => {
-  if (cache.has(key)) {
-    return cache.get(key);
-  }
+// Fetch da Sanity con controllo del peso della risposta.
+// Next 14 non salva in cache (in silenzio) le risposte oltre ~2 MB, e il sito
+// resta fermo alla versione vecchia: questi avvisi compaiono nei Logs di Vercel
+// molto prima di arrivare al limite.
+const WARN_BYTES = 1000000; // ~1 MB
+const ERROR_BYTES = 1400000; // ~1,4 MB (il limite reale e' ~1,57 MB)
 
-  const data = await client.fetch(query);
-  cache.set(key, data);
+const fetchSanity = async (key, query, params = {}) => {
+  const data = await client.fetch(query, params);
+  try {
+    const size = JSON.stringify(data)?.length ?? 0;
+    const kb = Math.round(size / 1024);
+    if (size > ERROR_BYTES) {
+      console.error(`[Sanity] Risposta "${key}" troppo grande: ${kb} KB. Vicino al limite cache di Next (2 MB): ridurre la query.`);
+    } else if (size > WARN_BYTES) {
+      console.warn(`[Sanity] Risposta "${key}" grande: ${kb} KB. Controllare la query.`);
+    }
+  } catch (e) {}
   return data;
 };
 
@@ -31,7 +37,7 @@ export async function getHome() {
       "angebote": angebote[]->{...,"blurImageUrl": coalesce(blurImage.asset->url, null),}, 
       header{..., "introSlider": introSlider[]{"asset": asset->{...}}}
     }`;
-  return fetchWithCache("home", query);
+  return fetchSanity("home", query);
 }
 
 export async function getAkademie() {
@@ -55,7 +61,7 @@ export async function getAkademie() {
     }
   }
   `;
-  return fetchWithCache("akademie", query);
+  return fetchSanity("akademie", query);
 }
 
 // Lista Angebote (home, kalender, angebote, aufzeichnung, "Weitere Angebote").
@@ -78,7 +84,7 @@ export async function getAngebote() {
       slug,
     }
     `;
-  return fetchWithCache("angebote", query);
+  return fetchSanity("angebote", query);
 }
 
 // Un solo Angebot completo, per le pagine di dettaglio.
@@ -95,13 +101,7 @@ export async function getAngebot(slug) {
       slug,
     }
     `;
-  const key = `angebot:${slug}`;
-  if (cache.has(key)) {
-    return cache.get(key);
-  }
-  const data = await client.fetch(query, { slug });
-  cache.set(key, data);
-  return data;
+  return fetchSanity(`angebot:${slug}`, query, { slug });
 }
 
 export async function getPersonen() {
@@ -109,35 +109,35 @@ export async function getPersonen() {
       ..., "portrait": portrait{..., "asset": asset->{...}}
       }
     `;
-  return fetchWithCache("personen", query);
+  return fetchSanity("personen", query);
 }
 
 export async function getContact() {
   const query = groq`*[_type == "contact"]{...}`;
-  return fetchWithCache("contact", query);
+  return fetchSanity("contact", query);
 }
 
 export async function getFAQ() {
   const query = groq`*[_type == "faq"]{...}`;
-  return fetchWithCache("faq", query);
+  return fetchSanity("faq", query);
 }
 
 export async function getPrefooter() {
   const query = groq`*[_type == "prefooter"]{..., "dozierende": dozierende{..., "button": button{...,  "file": file.asset->{url}}},}`;
-  return fetchWithCache("prefooter", query);
+  return fetchSanity("prefooter", query);
 }
 
 export async function getFooter() {
   const query = groq`*[_type == "footer"]{...}`;
-  return fetchWithCache("footer", query);
+  return fetchSanity("footer", query);
 }
 
 export async function getImprint() {
   const query = groq`*[_type == "imprint"]{...}`;
-  return fetchWithCache("imprint", query);
+  return fetchSanity("imprint", query);
 }
 
 export async function getPrivacy() {
   const query = groq`*[_type == "privacy"]{...}`;
-  return fetchWithCache("privacy", query);
+  return fetchSanity("privacy", query);
 }
