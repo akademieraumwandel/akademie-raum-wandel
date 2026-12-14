@@ -1,13 +1,10 @@
 import { PortableText } from "next-sanity";
-import { getAngebote } from "../../../../../sanity/sanity-utils";
+import { getAngebot } from "../../../../../sanity/sanity-utils";
 
 export const revalidate = 10;
 
 export default async function page(params) {
-  const angebote = await getAngebote();
-  const angebot = angebote.filter(
-    (angebot) => angebot.slug.current == params.params.slug
-  )[0];
+  const angebot = await getAngebot(params.params.slug);
 
   if (!angebot) {
     return (

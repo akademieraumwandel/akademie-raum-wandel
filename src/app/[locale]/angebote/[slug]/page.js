@@ -1,29 +1,29 @@
-import { getAngebote } from "../../../../../sanity/sanity-utils";
+import { notFound } from "next/navigation";
+import { getAngebote, getAngebot } from "../../../../../sanity/sanity-utils";
 
 import AngebotSingle from "../../../../../components/Angebote/AngebotSingle";
 import BookNowPopup from "../../../../../components/BookNowPopup";
 
 export default async function page(params) {
+  const angebot = await getAngebot(params.params.slug);
+  if (!angebot) notFound();
   const angebote = await getAngebote();
-  const angebot = angebote.filter(
-    (angebot) => angebot.slug.current == params.params.slug
-  );
 
   return (
     <main>
 
       <BookNowPopup
-        buchungslink={angebot[0]?.buchungsLink}
-        titel={angebot[0].title}
-        preis={angebot[0].preis}
-        termine={angebot[0].termine}
-        zoom={angebot[0].zoom}
-        aufzeichnung={angebot[0].aufzeichnung}
-        kategorie={angebot[0].kategorie}
+        buchungslink={angebot?.buchungsLink}
+        titel={angebot.title}
+        preis={angebot.preis}
+        termine={angebot.termine}
+        zoom={angebot.zoom}
+        aufzeichnung={angebot.aufzeichnung}
+        kategorie={angebot.kategorie}
       />
 
       <AngebotSingle
-        angebot={angebot[0]}
+        angebot={angebot}
         angebote={angebote}
         slug={params.params.slug}
       />

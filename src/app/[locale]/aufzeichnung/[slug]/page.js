@@ -1,16 +1,16 @@
-import { getAngebote } from "../../../../../sanity/sanity-utils";
+import { notFound } from "next/navigation";
+import { getAngebote, getAngebot } from "../../../../../sanity/sanity-utils";
 
 import AufzeichnungSingle from "../../../../../components/Aufzeichnung/AufzeichnungSingle";
 
 export default async function page(params) {
+  const angebot = await getAngebot(params.params.slug);
+  if (!angebot) notFound();
   const angebote = await getAngebote();
-  const angebot = angebote.filter(
-    (angebot) => angebot.slug.current == params.params.slug
-  );
   return (
     <main>
       <div>{params.slug}</div>
-      <AufzeichnungSingle angebot={angebot[0]} angebote={angebote} slug={params.params.slug} />
+      <AufzeichnungSingle angebot={angebot} angebote={angebote} slug={params.params.slug} />
     </main>
   );
 }
