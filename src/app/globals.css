@@ -1863,3 +1863,16 @@ p + p {
     color: inherit;
   }
 }
+
+/* Pagina 404 semplice */
+.notFound {
+  min-height: 60vh;
+  padding: 20vh var(--space-S) var(--space-S);
+  text-align: center;
+}
+.notFound p {
+  margin-top: var(--space-S);
+}
+.notFound a {
+  text-decoration: underline;
+}
